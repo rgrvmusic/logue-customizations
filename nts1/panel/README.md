@@ -21,15 +21,23 @@ Implementations are in this directory: C
 - The **panel controller is the SPI slave**. It has no chip-select input: it is
   always selected and must accept bytes whenever the main board clocks them.
 - Logic level is **3.3 V**. The reference panel is not 5 V tolerant.
-- The main board supplies 3.3 V on CN2 pin 2. A controller with its own 3.3 V
-  supply should use a common ground and must not short its supply rail to
-  CN2 pin 2.
+- The NTS-1 main board supplies 3.3 V on CN1A pin 2. A controller with its own
+  3.3 V supply should use a common ground and must not short its supply rail to
+  CN1A pin 2.
 
-The reference board connects to the main board through two 1x7, 2.54 mm pitch
-headers, CN2 and CN7. Pin numbers are the connector pin numbers from the
-schematic. All GND pins are tied together on the reference board.
+The NTS-1 main board connections are:
 
-### CN2 - power, handshake, presence pull-up
+- **CN1A**: power, PANEL_ACK and the pull-up pin. It mates with reference panel
+  connector CN2.
+- **CN2A**: SPI clock and data, reset and boot. It mates with reference panel
+  connector CN7.
+
+Both are 1x7, 2.54 mm pitch connectors. On both NTS-1 connectors, pin 1 and
+pin 7 are GND. CN1A pin 2 is +3.3 V. Pin numbers below use the NTS-1 main board
+connector names. The reference panel designators are shown in parentheses.
+All GND pins are tied together on the reference board.
+
+### CN1A (reference panel CN2) - power, handshake, presence pull-up
 
 | Pin | Net | Direction (panel view) | Function |
 |----:|-----|------------------------|----------|
@@ -41,7 +49,7 @@ schematic. All GND pins are tied together on the reference board.
 | 6 | (pull-up) | - | Pulled up to +3V3 through 10 kΩ (R9). Not connected to the reference MCU |
 | 7 | GND | - | Ground |
 
-### CN7 - SPI and main-board control lines
+### CN2A (reference panel CN7) - SPI and main-board control lines
 
 | Pin | Net | Direction (panel view) | Function |
 |----:|-----|------------------------|----------|
@@ -59,10 +67,10 @@ Practical notes for a non-reference controller:
 - **RX_PNL/TX_PNL are named from the panel's point of view.** RX_PNL is the
   panel's data input (what most MCUs call MOSI in slave mode) and TX_PNL is the
   panel's data output (MISO in slave mode).
-- **Connect pin 6 of CN2 to 3.3 V through 10 kΩ.** The reference pulls this pin
+- **Connect NTS-1 CN1A pin 6 to 3.3 V through 10 kΩ.** The reference pulls this pin
   up and routes it nowhere else. External ESP32 experiments reported that the
   main board only answered when this pull-up was present. Treat it as required.
-- **PANEL_ACK (CN2 pin 5) is a panel output.** It is a flow-control/ready line,
+- **PANEL_ACK (NTS-1 CN1A pin 5) is a panel output.** It is a flow-control/ready line,
   not chip select. The main board starts or resumes clocking when it is high.
 - **RESET_PNL and BOOT_PNL are optional.** They are driven by the main board to
   reset the panel and to enter the STM32 bootloader. A controller that does not
@@ -73,7 +81,7 @@ Practical notes for a non-reference controller:
   CS signal on the interface.
 - The reference places 47 Ω series resistors on SCK, RX, TX and PANEL_ACK.
   They are good practice, not part of the protocol.
-- If wiring only one ground, CN7 pin 1 is known to work in external ESP32
+- If wiring only one ground, NTS-1 CN2A pin 1 is known to work in external ESP32
   experiments; connecting all GND pins is safer.
 
 
@@ -618,9 +626,10 @@ hardware-specific code you need to write.
 
 ## 10. Getting started checklist
 
-1. Wire GND (CN7 pin 1 and others), 3.3 V logic, SCK (CN7.2), MOSI to panel RX
-   (CN7.3), panel TX to host MISO (CN7.4), and PANEL_ACK (CN2.5, panel output).
-2. Add a 10 kΩ pull-up from CN2.6 to 3.3 V.
+1. Wire GND (CN2A pin 1 and others), 3.3 V logic, SCK (CN2A pin 2), MOSI to
+   panel RX (CN2A pin 3), panel TX to host MISO (CN2A pin 4), and PANEL_ACK
+   (CN1A pin 5, panel output).
+2. Add a 10 kΩ pull-up from CN1A pin 6 to 3.3 V.
 3. Configure the controller as SPI slave, mode 3, LSB first, 8-bit, no CS.
 4. Drive PANEL_ACK high when ready; return dummy bytes when idle.
 5. Wait for `BE 04 00 <id>`; store the ID and send `C6 05 10 01 00` and
@@ -644,4 +653,4 @@ hardware-specific code you need to write.
 - [Korg NTS-1 Customizations](https://korginc.github.io/nts-1-customizations/):
   assembly and programming notes.
 - [eudes/korg-nts1-esp32](https://github.com/eudes/korg-nts1-esp32):
-  ESP32 notes. Source for the ~1 MHz clock, CN2.6 pull-up and always-selected SPI slave details.
+  ESP32 notes. Source for the ~1 MHz clock, CN1A pin 6 pull-up and always-selected SPI slave details.
